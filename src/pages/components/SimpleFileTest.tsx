@@ -21,7 +21,7 @@ const SimpleFileTest: React.FC = () => {
       
       const response = await fetch('/api/files/list', {
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'token': token,
           'Content-Type': 'application/json',
         },
       });
@@ -29,14 +29,18 @@ const SimpleFileTest: React.FC = () => {
       console.log('响应状态:', response.status);
       console.log('响应头:', Object.fromEntries(response.headers.entries()));
 
-      if (!response.ok) {
+      if (response.ok) {
+        const data = await response.json();
+        console.log('响应数据:', data);
+        
+        if (data.code === 1 && data.data) {
+          setResult(JSON.stringify(data.data, null, 2));
+        } else {
+          setResult(`错误: ${data.msg || '响应格式不正确'}`);
+        }
+      } else {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
-
-      const data = await response.json();
-      console.log('响应数据:', data);
-      
-      setResult(JSON.stringify(data, null, 2));
     } catch (error) {
       console.error('API 调用失败:', error);
       setResult(`错误: ${error instanceof Error ? error.message : '未知错误'}`);

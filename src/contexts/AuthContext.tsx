@@ -67,7 +67,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       const response = await fetch('/api/auth/me', {
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'token': token,
           'Content-Type': 'application/json',
         },
       });
@@ -76,9 +76,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         throw new Error('Token validation failed');
       }
 
-      const userData = await response.json();
-      setUser(userData);
-      localStorage.setItem('auth_user', JSON.stringify(userData));
+      const responseData = await response.json();
+      if (responseData.code === 1 && responseData.data) {
+        setUser(responseData.data);
+        localStorage.setItem('auth_user', JSON.stringify(responseData.data));
+      } else {
+        throw new Error(responseData.msg || 'Token validation failed');
+      }
     } catch (error) {
       console.error('Token validation failed:', error);
       logout();
@@ -97,44 +101,51 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.detail || '登录失败');
+        throw new Error(errorData.msg || '登录失败');
       }
 
       const data = await response.json();
       
-      // 先设置token
-      setToken(data.access_token);
-      localStorage.setItem('auth_token', data.access_token);
-      
-      // 设置临时用户信息
-      const tempUser = { 
-        id: 0,
-        username: data.username,
-        is_active: true,
-        is_admin: false
-      };
-      setUser(tempUser);
-      
-      // 获取完整的用户信息
-      try {
-        const userResponse = await fetch('/api/auth/me', {
-          headers: {
-            'Authorization': `Bearer ${data.access_token}`,
-            'Content-Type': 'application/json',
-          },
-        });
+      // 新的后端返回格式：{"code":1,"msg":"success","data":"token字符串"}
+      if (data.code === 1 && data.data) {
+        // 设置token
+        setToken(data.data);
+        localStorage.setItem('auth_token', data.data);
+        
+        // 设置临时用户信息
+        const tempUser = { 
+          id: 0,
+          username: username,
+          is_active: true,
+          is_admin: false
+        };
+        setUser(tempUser);
+        
+        // 获取完整的用户信息
+        try {
+          const userResponse = await fetch('/api/auth/me', {
+            headers: {
+              'token': data.data,
+              'Content-Type': 'application/json',
+            },
+          });
 
-        if (userResponse.ok) {
-          const userData = await userResponse.json();
-          setUser(userData);
-          localStorage.setItem('auth_user', JSON.stringify(userData));
+          if (userResponse.ok) {
+            const userResponseData = await userResponse.json();
+            if (userResponseData.code === 1 && userResponseData.data) {
+              setUser(userResponseData.data);
+              localStorage.setItem('auth_user', JSON.stringify(userResponseData.data));
+            }
+          }
+        } catch (error) {
+          console.error('Failed to get user info:', error);
+          // 即使获取用户信息失败，也保持登录状态
         }
-      } catch (error) {
-        console.error('Failed to get user info:', error);
-        // 即使获取用户信息失败，也保持登录状态
+        
+        return true;
+      } else {
+        throw new Error(data.msg || '登录失败');
       }
-      
-      return true;
     } catch (error) {
       console.error('Login failed:', error);
       return false;

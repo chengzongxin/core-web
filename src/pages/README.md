@@ -116,26 +116,26 @@ store.setAllowedTypes(['image/*', 'application/pdf']);
 ### 获取文件列表
 ```typescript
 GET /api/files/list
-Authorization: Bearer <token>
+token: <token>
 ```
 
 ### 上传文件
 ```typescript
 POST /api/files/upload
-Authorization: Bearer <token>
+token: <token>
 Content-Type: multipart/form-data
 ```
 
 ### 删除文件
 ```typescript
 DELETE /api/files/delete/{fileId}
-Authorization: Bearer <token>
+token: <token>
 ```
 
 ### 下载文件
 ```typescript
 GET /api/files/download/{fileId}
-Authorization: Bearer <token>
+token: <token>
 ```
 
 ## 组件说明

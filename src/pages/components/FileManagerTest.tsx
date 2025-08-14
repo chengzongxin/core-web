@@ -27,9 +27,9 @@ const FileManagerTest: React.FC = () => {
       const response = await getFileList(token);
       console.log('测试组件: 获取到响应:', response);
       
-      if (response.success && response.data) {
-        setFiles(response.data);
-        console.log('测试组件: 设置文件列表:', response.data);
+      if (response && Array.isArray(response)) {
+        setFiles(response);
+        console.log('测试组件: 设置文件列表:', response);
       } else {
         setError('响应格式不正确');
       }

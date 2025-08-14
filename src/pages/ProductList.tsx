@@ -30,11 +30,11 @@ const ProductList: React.FC = () => {
     setSelectedRowKeys([]);
     const res = await fetch(`/api/temu/compliance/list?page=${pageNum}&page_size=${size}`, {
       headers: {
-        "Authorization": `Bearer ${token}`
+        "token": `${token}`
       }
     });
     const data = await res.json();
-    if (data.success) {
+    if (data.code === 1 && data.data) {
       setProducts(data.data.items || data.data); // 兼容返回结构
     } else {
       message.error(data.msg || "获取商品失败");
@@ -45,12 +45,12 @@ const ProductList: React.FC = () => {
   const fetchTotal = async (pageNum = page, size = pageSize) => {
     const res = await fetch(`/api/temu/compliance/total?page=${pageNum}&page_size=${size}`, {
       headers: {
-        "Authorization": `Bearer ${token}`
+        "token": `${token}`
       }
     });
     const data = await res.json();
-    if (data.success) {
-      setTotal(data.total || 8000);
+    if (data.code === 1 && data.data) {
+      setTotal(data.data.total || data.data || 8000);
     }
   };
 
@@ -78,95 +78,94 @@ const ProductList: React.FC = () => {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          "token": `${token}`
         },
         body: JSON.stringify({ productIds: selectedRowKeys.map(String) }),
       });
       const productData = await productRes.json();
       message.destroy(); // 清除loading消息
       
-      if (!productData.success) {
-        message.error(productData.msg || "获取商品详情失败");
-        return;
-      }
+      if (productData.code === 1) {
+        // 提取所有skcId
+        const allSkcIds: string[] = [];
+        if (Array.isArray(productData.data)) {
+          productData.data.forEach((product: any) => {
+            if (product.productSkcId) {
+              allSkcIds.push(product.productSkcId);
+            }
+          });
+        }
 
-      // 提取所有skcId
-      const allSkcIds: string[] = [];
-      if (Array.isArray(productData.data)) {
-        productData.data.forEach((product: any) => {
-          if (product.productSkcId) {
-            allSkcIds.push(product.productSkcId);
-          }
+        if (allSkcIds.length === 0) {
+          message.warning("未找到可下架的SKC");
+          return;
+        }
+
+        // 第二步：批量下架这些skcId
+        message.loading(`正在下架 ${allSkcIds.length} 个SKC...`, 0);
+        const res = await fetch("/api/temu/seller/offline", {
+          method: "POST",
+          headers: { 
+            "Content-Type": "application/json",
+            "token": `${token}`
+          },
+          body: JSON.stringify({
+            productIds: allSkcIds,  // 传递skcId列表
+            max_threads: 8  // 批量下架使用更多线程
+          }),
         });
-      }
+        const data = await res.json();
+        message.destroy(); // 清除loading消息
 
-      if (allSkcIds.length === 0) {
-        message.warning("未找到可下架的SKC");
-        return;
-      }
-
-      // 第二步：批量下架这些skcId
-      message.loading(`正在下架 ${allSkcIds.length} 个SKC...`, 0);
-      const res = await fetch("/api/temu/seller/offline", {
-        method: "POST",
-        headers: { 
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          productIds: allSkcIds,  // 传递skcId列表
-          max_threads: 8  // 批量下架使用更多线程
-        }),
-      });
-      const data = await res.json();
-      message.destroy(); // 清除loading消息
-
-      if (data.success) {
-        // 显示详细的下架结果
-        const successCount = data.summary?.success || 0;
-        const failCount = data.summary?.failed || 0;
-        const totalCount = data.summary?.total || 0;
-        
-        notify({
-          type: 'info',
-          message: "批量下架完成",
-          description: (
-            <div>
-              <div style={{ marginBottom: 12 }}>
-                <span style={{ color: 'green' }}>下架成功：{successCount} 个</span>
-                <span style={{ color: 'red', marginLeft: 16 }}>下架失败：{failCount} 个</span>
-                <span style={{ color: 'blue', marginLeft: 16 }}>总计：{totalCount} 个</span>
-              </div>
-              {data.results && data.results.map((item: any) => (
-                <div key={item.productId} style={{ marginBottom: 8, fontSize: '13px' }}>
-                  SKC ID: {item.productId} - {item.success ? (
-                    <span style={{ color: 'green' }}>{item.message}</span>
-                  ) : (
-                    <span style={{ color: 'red' }}>{item.message}</span>
-                  )}
+        if (data.code === 1) {
+          // 显示详细的下架结果
+          const successCount = data.summary?.success || 0;
+          const failCount = data.summary?.failed || 0;
+          const totalCount = data.summary?.total || 0;
+          
+          notify({
+            type: 'info',
+            message: "批量下架完成",
+            description: (
+              <div>
+                <div style={{ marginBottom: 12 }}>
+                  <span style={{ color: 'green' }}>下架成功：{successCount} 个</span>
+                  <span style={{ color: 'red', marginLeft: 16 }}>下架失败：{failCount} 个</span>
+                  <span style={{ color: 'blue', marginLeft: 16 }}>总计：{totalCount} 个</span>
                 </div>
-              ))}
-            </div>
-          ) as any,
-        });
-        
-        // 刷新列表并清空选择
-        fetchProducts(page, pageSize);
-        setSelectedRowKeys([]);
-              } else {
+                {data.results && data.results.map((item: any) => (
+                  <div key={item.productId} style={{ marginBottom: 8, fontSize: '13px' }}>
+                    SKC ID: {item.productId} - {item.success ? (
+                      <span style={{ color: 'green' }}>{item.message}</span>
+                    ) : (
+                      <span style={{ color: 'red' }}>{item.message}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) as any,
+          });
+          
+          // 刷新列表并清空选择
+          fetchProducts(page, pageSize);
+          setSelectedRowKeys([]);
+        } else {
           notify({
             type: 'error',
             message: "下架失败",
             description: data.msg || data.message || "下架失败"
           });
         }
-      } catch (error) {
-        message.destroy(); // 确保清除所有loading消息
-        notify({
-          type: 'error',
-          message: "下架失败",
-          description: `网络错误: ${error}`
-        });
+      } else {
+        message.error(productData.msg || "获取商品详情失败");
+      }
+    } catch (error) {
+      message.destroy(); // 确保清除所有loading消息
+      notify({
+        type: 'error',
+        message: "下架失败",
+        description: `网络错误: ${error}`
+      });
     } finally {
       setLoading(false);
     }

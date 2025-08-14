@@ -32,13 +32,13 @@ const ProductDetail: React.FC<{ spu_id?: string, violationData?: any, onClose?: 
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
+        "token": `${token}`
       },
       body: JSON.stringify({ productIds: [spu_id] }),
     })
       .then(res => res.json())
       .then(data => {
-        if (data.success && data.data.length > 0) {
+        if (data.code === 1 && data.data && data.data.length > 0) {
           setProduct(data.data[0]);
           // 自动用商品名称前三个单词做关联搜索
           const name = data.data[0].productName || "";
@@ -62,12 +62,12 @@ const ProductDetail: React.FC<{ spu_id?: string, violationData?: any, onClose?: 
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
+        "token": `${token}`
       },
       body: JSON.stringify({ productName: keyword }),
     });
     const data = await res.json();
-    if (data.success) setRelated(data.data);
+    if (data.code === 1 && data.data) setRelated(data.data);
     else message.error(data.msg || "关联搜索失败");
     setRelatedLoading(false);
   };
@@ -80,7 +80,7 @@ const ProductDetail: React.FC<{ spu_id?: string, violationData?: any, onClose?: 
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          "token": `${token}`
         },
         body: JSON.stringify({ 
           productIds: [parseInt(spu_id || "0")],
@@ -88,16 +88,16 @@ const ProductDetail: React.FC<{ spu_id?: string, violationData?: any, onClose?: 
         }),
       });
       const data = await res.json();
-      if (data.success) {
+      if (data.code === 1 && data.data) {
         // 新的返回格式处理
-        const successCount = data.summary?.success || 0;
-        const failCount = data.summary?.failed || 0;
-        const totalCount = data.summary?.total || 0;
+        const successCount = data.data.summary?.success || 0;
+        const failCount = data.data.summary?.failed || 0;
+        const totalCount = data.data.summary?.total || 0;
         
         // 更新下架结果缓存
         const newResults = { ...offlineResults };
-        if (data.results) {
-          data.results.forEach((item: any) => {
+        if (data.data.results) {
+          data.data.results.forEach((item: any) => {
             newResults[item.productId.toString()] = {
               success: item.success,
               message: item.message
@@ -116,7 +116,7 @@ const ProductDetail: React.FC<{ spu_id?: string, violationData?: any, onClose?: 
                 <span style={{ color: 'red', marginLeft: 16 }}>下架失败：{failCount} 个</span>
                 <span style={{ color: 'blue', marginLeft: 16 }}>总计：{totalCount} 个</span>
               </div>
-              {data.results && data.results.map((item: any) => (
+              {data.data.results && data.data.results.map((item: any) => (
                 <div key={item.productId} style={{ marginBottom: 8 }}>
                   商品ID: {item.productId} - {item.success ? (
                     <span style={{ color: 'green' }}>{item.message}</span>
@@ -158,7 +158,7 @@ const ProductDetail: React.FC<{ spu_id?: string, violationData?: any, onClose?: 
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          "token": `${token}`
         },
         body: JSON.stringify({ 
           productIds: selectedRelatedKeys.map(key => parseInt(key.toString())),
@@ -166,16 +166,16 @@ const ProductDetail: React.FC<{ spu_id?: string, violationData?: any, onClose?: 
         }),
       });
       const data = await res.json();
-      if (data.success) {
+      if (data.code === 1 && data.data) {
         // 新的返回格式处理
-        const successCount = data.summary?.success || 0;
-        const failCount = data.summary?.failed || 0;
-        const totalCount = data.summary?.total || 0;
+        const successCount = data.data.summary?.success || 0;
+        const failCount = data.data.summary?.failed || 0;
+        const totalCount = data.data.summary?.total || 0;
         
         // 更新下架结果缓存
         const newResults = { ...offlineResults };
-        if (data.results) {
-          data.results.forEach((item: any) => {
+        if (data.data.results) {
+          data.data.results.forEach((item: any) => {
             newResults[item.productId.toString()] = {
               success: item.success,
               message: item.message
@@ -235,7 +235,7 @@ const ProductDetail: React.FC<{ spu_id?: string, violationData?: any, onClose?: 
                   </span>
                 </div>
               )}
-              {data.results && data.results.map((item: any) => (
+              {data.data.results && data.data.results.map((item: any) => (
                 <div key={item.productId} style={{ marginBottom: 8 }}>
                   商品ID: {item.productId} - {item.success ? (
                     <span style={{ color: 'green' }}>{item.message}</span>

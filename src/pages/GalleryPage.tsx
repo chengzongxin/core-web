@@ -20,8 +20,8 @@ const GalleryPage: React.FC = () => {
       body: JSON.stringify({ picture_name: value }),
     });
     const data = await res.json();
-    if (data.success) {
-      setList(data.list);
+    if (data.code === 1 && data.data) {
+      setList(data.data.list || data.data);
     } else {
       message.error(data.msg || "查询失败");
     }

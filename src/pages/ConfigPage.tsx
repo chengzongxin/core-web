@@ -46,11 +46,11 @@ const ConfigPage: React.FC = () => {
     try {
       const res = await fetch("/api/config/status", {
         headers: {
-          "Authorization": `Bearer ${token}`
+          "token": `${token}`
         }
       });
       const data = await res.json();
-      if (data.success) {
+      if (data.code === 1 && data.data) {
         setConfigStatus(data.data);
       }
     } catch (error) {
@@ -65,11 +65,11 @@ const ConfigPage: React.FC = () => {
     try {
       const res = await fetch("/api/config", {
         headers: {
-          "Authorization": `Bearer ${token}`
+          "token": `${token}`
         }
       });
       const data = await res.json();
-      if (data.success) {
+      if (data.code === 1 && data.data) {
         form.setFieldsValue(data.data);
       }
     } catch (error) {
@@ -97,12 +97,12 @@ const ConfigPage: React.FC = () => {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          "token": `${token}`
         },
         body: JSON.stringify(values)
       });
       const data = await res.json();
-      if (data.success) {
+      if (data.code === 1 && data.data) {
         notify({ type: 'success', message: data.msg || "配置已保存！" });
         // 重新获取配置状态
         await fetchConfigStatus();
@@ -131,11 +131,11 @@ const ConfigPage: React.FC = () => {
       const res = await fetch("/api/config", {
         method: "DELETE",
         headers: {
-          "Authorization": `Bearer ${token}`
+          "token": `${token}`
         }
       });
       const data = await res.json();
-      if (data.success) {
+      if (data.code === 1 && data.data) {
         notify({ type: 'success', message: "配置已清除！" });
         form.resetFields();
         await fetchConfigStatus();

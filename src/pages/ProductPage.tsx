@@ -57,12 +57,12 @@ const ProductPage: React.FC = () => {
       method: "POST",
       headers: { 
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
+        "token": `${token}`
       },
       body: JSON.stringify(body),
     });
     const data = await res.json();
-    if (data.success) {
+    if (data.code === 1 && data.data) {
       setProducts(data.data);
 
       if (data.data.length === 0) {
@@ -137,7 +137,7 @@ const ProductPage: React.FC = () => {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          "token": `${token}`
         },
         body: JSON.stringify({
           productIds: selectedRowKeys.map(id => parseInt(id.toString())),
@@ -145,11 +145,11 @@ const ProductPage: React.FC = () => {
         }),
       });
       const data = await res.json();
-      if (data.success) {
+      if (data.code === 1 && data.data) {
         // 更新下架结果缓存
         const newResults = { ...offlineResults };
-        if (data.results) {
-          data.results.forEach((item: any) => {
+        if (data.data.results) {
+          data.data.results.forEach((item: any) => {
             newResults[item.productSkcId?.toString() || item.productId?.toString()] = {
               success: item.success,
               message: item.message
@@ -183,9 +183,9 @@ const ProductPage: React.FC = () => {
         }
 
         // 弹窗通知
-        const successCount = data.summary?.success || 0;
-        const failCount = data.summary?.failed || 0;
-        const totalCount = data.summary?.total || 0;
+        const successCount = data.data.summary?.success || 0;
+        const failCount = data.data.summary?.failed || 0;
+        const totalCount = data.data.summary?.total || 0;
         notify({
           type: 'info',
           message: "批量下架完成",
@@ -203,7 +203,7 @@ const ProductPage: React.FC = () => {
                   </span>
                 </div>
               )}
-              {data.results && data.results.map((item: any) => (
+              {data.data.results && data.data.results.map((item: any) => (
                 <div key={item.productSkcId || item.productId} style={{ marginBottom: 8 }}>
                   SKC ID: {item.productSkcId || item.productId} - {item.success ? (
                     <span style={{ color: 'green' }}>{item.message}</span>

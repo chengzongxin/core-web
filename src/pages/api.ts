@@ -20,14 +20,19 @@ const request = async <T>(
     throw new Error(`HTTP error! status: ${response.status}`);
   }
 
-  return response.json();
+  const responseData = await response.json();
+  if (responseData.code === 1) {
+    return responseData.data;
+  } else {
+    throw new Error(responseData.msg || '请求失败');
+  }
 };
 
 // 获取文件列表
 export const getFileList = (token: string): Promise<FileListResponse> => {
   return request<FileListResponse>('/files/list', {
     headers: {
-      'Authorization': `Bearer ${token}`,
+      'token': token,
     },
   });
 };
@@ -43,14 +48,20 @@ export const uploadFile = (
   return fetch(`${API_BASE_URL}/files/upload`, {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${token}`,
+      'token': token,
     },
     body: formData,
   }).then(response => {
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
-    return response.json();
+    return response.json().then(data => {
+      if (data.code === 1) {
+        return data.data;
+      } else {
+        throw new Error(data.msg || '上传失败');
+      }
+    });
   });
 };
 
@@ -62,7 +73,7 @@ export const deleteFile = (
   return request(`/files/delete/${fileId}`, {
     method: 'DELETE',
     headers: {
-      'Authorization': `Bearer ${token}`,
+      'token': token,
     },
   });
 };
@@ -75,7 +86,7 @@ export const downloadFile = async (
 ): Promise<void> => {
   const response = await fetch(downloadUrl, {
     headers: {
-      'Authorization': `Bearer ${token}`,
+      'token': token,
     },
   });
 
@@ -83,13 +94,19 @@ export const downloadFile = async (
     throw new Error(`HTTP error! status: ${response.status}`);
   }
 
-  const blob = await response.blob();
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  window.URL.revokeObjectURL(url);
-  document.body.removeChild(a);
+  const responseData = await response.json();
+  if (responseData.code === 1) {
+    // 如果后端返回的是文件流，直接处理blob
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  } else {
+    throw new Error(responseData.msg || '下载失败');
+  }
 }; 
